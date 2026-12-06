@@ -20,7 +20,7 @@ nix shell --inputs-from . nixpkgs#python3Packages.huggingface-hub -c \
 ./result/bin/gufo-server serve \
   --host 0.0.0.0 \
   --port 8080 \
-  --sessions 1 \
+  --sessions 4 \
   llm \
   --model "$MODELS_DIR/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf" \
   --speculative dflash2 \
@@ -45,7 +45,7 @@ nix shell --inputs-from . nixpkgs#python3Packages.huggingface-hub -c \
 ./result/bin/gufo-server serve \
   --host 0.0.0.0 \
   --port 8080 \
-  --sessions 1 \
+  --sessions 4 \
   llm \
   --model "$MODELS_DIR/qwen3.8-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf" \
   --speculative mtp \

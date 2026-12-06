@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
+    gufo = {
+      url = "github:gufo-org/gufo";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
   };
 
   outputs =
@@ -11,11 +16,14 @@
       nixpkgs,
       flake-utils,
       ...
-    }:
+    }@inputs:
     let
       inherit (nixpkgs) lib;
       findPackageDirs =
-        fpath: lib.filterAttrs (_name: type: type == "directory") (builtins.readDir fpath);
+        fpath:
+        lib.filterAttrs (
+          name: type: type == "directory" && builtins.pathExists (fpath + "/${name}/default.nix")
+        ) (builtins.readDir fpath);
       allPackageNames = lib.attrNames (findPackageDirs ./pkgs);
 
       perSystem =
@@ -38,13 +46,18 @@
               ) allMyPackages;
             in
             {
-              packages = validPackages // {
-                default = pkgs.buildEnv {
-                  name = "small-apps-bundle-${system}";
-                  paths = lib.attrValues validPackages;
-                  meta.description = "Build environment containing all enabled small-apps";
+              packages =
+                validPackages
+                // {
+                  default = pkgs.buildEnv {
+                    name = "small-apps-bundle-${system}";
+                    paths = lib.attrValues validPackages;
+                    meta.description = "Build environment containing all enabled small-apps";
+                  };
+                }
+                // lib.optionalAttrs (system == "x86_64-linux") {
+                  gufo = inputs.gufo.packages.x86_64-linux.default;
                 };
-              };
 
               formatter = import ./nix/formatters.nix { inherit pkgs; };
             }
@@ -67,6 +80,9 @@
     // {
       overlays.default =
         final: _:
-        lib.genAttrs allPackageNames (name: final.callPackage (./pkgs + "/${name}/default.nix") { });
+        lib.genAttrs allPackageNames (name: final.callPackage (./pkgs + "/${name}/default.nix") { })
+        // lib.optionalAttrs (final.stdenv.hostPlatform.system == "x86_64-linux") {
+          gufo = inputs.gufo.packages.x86_64-linux.default;
+        };
     };
 }
